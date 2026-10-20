@@ -2,9 +2,10 @@
 #   - YouTube OAuth refresh + access token  (basic.ini, [YouTube])
 #   - obs-websocket server password         (plugin_config/obs-websocket/config.json)
 #   - PulseAudio cookie
-# This repo is PUBLIC. Never commit these.
+# Never commit these (repo is private, but treat it as public).
 obs-backup-*/
 *.tar.gz
 
-# Personal voice samples. Never commit.
+# Personal voice profile and samples. Never commit.
+dotfiles/claude/VOICE.md
 dotfiles/claude/voice-samples/

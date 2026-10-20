@@ -7,7 +7,7 @@ Version-controlled Claude Code and agent configs. Each file lives here and is sy
 | Repo path (`dotfiles/`)            | Symlinked to                         | What it is                                     |
 | ---------------------------------- | ------------------------------------ | ---------------------------------------------- |
 | `claude/CLAUDE.md`                 | `~/.claude/CLAUDE.md`                | Global instructions for every Claude session   |
-| `claude/VOICE.md`                  | `~/.claude/VOICE.md`                 | Voice profile. Ships **empty**, see below      |
+| `claude/VOICE.md`                  | `~/.claude/VOICE.md`                 | Voice profile. Gitignored, see below           |
 | `claude/settings.json`             | `~/.claude/settings.json`            | Model, hooks, plugins, marketplaces, UI prefs  |
 | `agents/hooks/`                    | `~/.agents/hooks/`                   | Shared command guard for Claude, Codex, Cursor |
 | `shell/claude-env.sh`              | sourced by `~/.bashrc`               | Claude Code env vars (auto-compact window)     |
@@ -36,7 +36,7 @@ What `install.sh` does:
 1. Links `~/.dotfiles` to this folder.
 2. For each line in `links.txt`, links `~/<target>` to `~/.dotfiles/<source>`.
 3. Moves anything already at a target to `~/.dotfiles-backup/<timestamp>/`. Nothing gets deleted.
-4. Marks private files (`claude/VOICE.md`) with `git update-index --skip-worktree`, so local content in them is never committed.
+4. Creates private files (`claude/VOICE.md`) empty if missing. They are gitignored, so their content is never committed.
 5. Adds one line to `~/.bashrc` that sources `shell/claude-env.sh`.
 
 It is idempotent, so you can run it any number of times.
@@ -83,14 +83,15 @@ cp -a ~/.dotfiles-backup/<timestamp>/.claude/CLAUDE.md ~/.claude/   # restore or
 
 ## VOICE.md (private content)
 
-- The repo is public, so `claude/VOICE.md` ships as an empty file.
+- `claude/VOICE.md` is gitignored and not tracked. `install.sh` creates it empty if missing, so the link resolves.
 - The real profile lives outside git: `~/Documents/VOICE.md`.
 - After install, paste it in: `cp ~/Documents/VOICE.md ~/.claude/VOICE.md`
-- `install.sh` marks the file `skip-worktree`, so `git status` stays clean and the content can't be committed by accident.
 - If `~/.claude/VOICE.md` is empty, `CLAUDE.md` tells Claude to ask for the profile before writing as Parham.
-- To check the protection: `git ls-files -v claude/VOICE.md` should print `S claude/VOICE.md`.
+- To check the protection: `git check-ignore -v claude/VOICE.md` should print the `.gitignore` rule.
+- Voice samples (`claude/voice-samples/`) are gitignored too.
 
-## Public repo rules
+## Repo hygiene
 
-- No secrets, tokens, or personal details in tracked files. Put private content in `PRIVATE_FILES` in `install.sh` (shipped empty) or keep it out of the repo.
+- The repo is private, but treat it as if it could go public: no secrets, tokens, or personal details in tracked files.
+- Put private content in `PRIVATE_FILES` in `install.sh` and gitignore it, or keep it out of the repo.
 - Don't vendor third-party skills unless their license allows redistribution.

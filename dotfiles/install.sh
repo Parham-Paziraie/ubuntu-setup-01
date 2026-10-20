@@ -59,16 +59,17 @@ link_all() {
   done < <(entries)
 }
 
-# Private files ship empty in the repo. skip-worktree makes git ignore local edits,
-# so content pasted into them is never committed.
+# Private files are gitignored, never tracked. install creates them empty if
+# missing so their links resolve; paste the real content in by hand.
 PRIVATE_FILES=(claude/VOICE.md)
-protect_private() {
+ensure_private() {
   local f
   for f in "${PRIVATE_FILES[@]}"; do
-    git -C "$DIR" ls-files --error-unmatch "$f" >/dev/null 2>&1 || continue
-    git -C "$DIR" update-index --skip-worktree "$f"
+    [ -e "$DIR/$f" ] && continue
+    mkdir -p "$DIR/$(dirname "$f")"
+    : > "$DIR/$f"
+    yellow "created empty private file: $f (gitignored, fill it by hand)"
   done
-  green "private files protected from commits: ${PRIVATE_FILES[*]}"
 }
 
 hook_bashrc() {
@@ -119,7 +120,7 @@ adopt() {
 }
 
 case "${1:-install}" in
-  install) link_root; link_all; protect_private; hook_bashrc; echo; echo "done. open a new shell to load env vars." ;;
+  install) link_root; ensure_private; link_all; hook_bashrc; echo; echo "done. open a new shell to load env vars." ;;
   status) status ;;
   adopt) adopt ;;
   *) echo "usage: $0 [install|status|adopt]" >&2; exit 1 ;;

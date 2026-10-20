@@ -275,6 +275,6 @@ empty `data/` dir are per-install and are deliberately left alone.
 ### Backup location warning
 
 The tarball now lives at `obs-backup-2026-08-28/` **inside this repo**, and it is the
-only copy. It is covered by `.gitignore` so it cannot be committed to this public repo -
+only copy. It is covered by `.gitignore` so it cannot be committed to this repo -
 but that also means `git clean -xdf` **will delete it**. Keep a copy elsewhere if it
 still matters to you.
