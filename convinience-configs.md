@@ -61,3 +61,25 @@ mkdir -p ~/.local/bin
 chmod +x ~/.local/bin/git-sync
 which git-sync   # should print ~/.local/bin/git-sync
 ```
+
+## Shell aliases
+
+A short name that runs a longer command, e.g. `vps` for `ssh parham@vps`.
+
+1. Open the shell config (Zsh: use `~/.zshrc`):
+
+   ```bash
+   nano ~/.bashrc
+   ```
+
+2. Add the alias at the bottom:
+
+   ```bash
+   alias vps="ssh parham@vps"
+   ```
+
+3. Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X`), then reload:
+
+   ```bash
+   source ~/.bashrc
+   ```
