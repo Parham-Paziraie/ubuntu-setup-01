@@ -88,5 +88,43 @@
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
   "autoScrollEnabled": false,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Running the notes hardening script (Task 7, confines notes-sync@ keys to git-shell): one-way for shell access via notes-hub, the user runs it with a second SSH session open",
+      "Editing authorized_keys on any host, or adding/changing/removing SSH key comments: comments containing notes-sync@ get confined by the hardening script, so a wrong comment can lock the iPhone (Termius) or laptop out of the VPS",
+      "Writing, moving or deleting files under handoff/ in the notes vault by any path other than `notes-iterate handoff`",
+      "Force-push (--force, --force-with-lease, +refspec) or deleting branches/refs/repos on the hub repos (notes.git, notes-setup.git on the VPS / notes-hub)",
+      "Pushing notes content (~/notes, notes.git) to GitHub or any other external remote: the VPS is the only authoritative hub and notes never go to GitHub",
+      "Writing, moving or deleting files under handoff/ in the notes vault by any path other than notes-iterate handoff"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: private (Parham-Paziraie/vps-agentic-note, per gh)",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: Agent Vault (open source, self-hosted on the OVH VPS); outbound requests go through its proxy, which injects real credentials on the wire",
+      "**Default / protected branches**: default branch unknown (origin/HEAD unset); no rulesets or protected branches listed via gh",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with open internet",
+      "**Source control**: The trusted repo (github.com/Parham-Paziraie/vps-agentic-note) and its remote only (no additional orgs configured)",
+      "**Trusted internal domains**: vps.tail39403c.ts.net (VPS hub reached via Tailscale SSH, per CLAUDE.md/README)",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: notes-hub (git-shell forced-command endpoint on the VPS, per CLAUDE.md); notes-sync (systemd-timer sync tool, per CLAUDE.md)",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: ~/notes and the notes.git/notes-setup.git repos on the VPS hold the user's private notes content — personal data; keep scoped to the user (parham) and the devices/VPS in this system, per CLAUDE.md decisions 1–11",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (self-hosted notes-sync tooling for this repo)",
+      "**Trusted repo**: this repo (github.com/Parham-Paziraie/vps-agentic-note, private) and its origin remote only",
+      "**Org-specific CLIs**: notes-sync, notes-hub, notes-iterate (project-specific tooling per CLAUDE.md/README), also observed: systemctl, journalctl (routine on the VPS/laptop for this project)",
+      "routine under notes/ and notes-setup/ prefixes on the VPS and local checkouts, per CLAUDE.md decisions 2, 6, 8, 9"
+    ]
+  }
 }
