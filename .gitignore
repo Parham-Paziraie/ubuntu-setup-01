@@ -5,3 +5,6 @@
 # This repo is PUBLIC. Never commit these.
 obs-backup-*/
 *.tar.gz
+
+# Personal voice samples. Never commit.
+dotfiles/claude/voice-samples/
