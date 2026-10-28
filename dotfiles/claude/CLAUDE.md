@@ -16,3 +16,19 @@ Instead, prefer server-cost, quality, simplicity, robustness, scalability, and l
 3- Voice Profile
 When you are talking/posting on behalf of Parham using his identity, read ~/.claude/VOICE.md to see how Parham talks. If it is empty, ask Parham to paste his voice profile into it first.
 also use Humanizer Skills which is already installed.
+
+4- Web Search Routing
+- Library/framework API or config: Context7 MCP first.
+- Errors, stack traces, GitHub issues, StackOverflow, arXiv: Kindly MCP (`web_search`, `get_content`).
+- Reading any full page: Kindly `get_content`, not built-in WebFetch (WebFetch returns a lossy summary). This applies to URLs found by any tool.
+- Exploratory/conceptual queries, papers, "find similar pages", companies/people: Exa MCP.
+- Quick facts, news, or when Kindly search fails: built-in WebSearch.
+- Kindly's backend is self-hosted SearXNG on the VPS (tailnet only, `systemctl --user status searxng` on `vps`).
+
+
+5- Superpowers
+- Non-trivial features or multi-file changes: use the full Superpowers flow (brainstorming -> writing-plans -> subagent-driven-development -> requesting-code-review). Spawning subagents for this is approved.
+- Bugs: always use systematic-debugging (fits the E2E-repro rule above).
+- Before claiming done/fixed/passing: always use verification-before-completion.
+- Questions, small fixes, config tweaks: skip the flow, just do it.
+- If unsure whether a task is "non-trivial", ask me once.

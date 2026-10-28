@@ -46,3 +46,10 @@ sudo apt update
 sudo apt install intel-media-va-driver-non-free
 sudo usermod -aG render $USER
 
+
+_____________
+
+  V=$(curl -s https://api.github.com/repos/supabase/cli/releases/latest | grep -oP '"tag_name": "v\K[^"]+')
+  curl -fsSLo /tmp/supabase.deb https://github.com/supabase/cli/releases/download/v$V/supabase_${V}_linux_amd64.deb
+  sudo dpkg -i /tmp/supabase.deb
+  supabase --version
