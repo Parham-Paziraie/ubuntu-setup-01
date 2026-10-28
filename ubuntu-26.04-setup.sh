@@ -150,7 +150,7 @@ pipx install auto-editor || warn "auto-editor already installed — skipping"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-section "7 · Flatpak: Flathub + OBS Studio + DistroAV (NDI) + NormCap"
+section "7 · Flatpak: Flathub + OBS Studio + DistroAV (NDI) + NormCap + LosslessCut"
 # ══════════════════════════════════════════════════════════════════════════════
 # DistroAV is the renamed OBS-NDI plugin (since 2024-06). The Flatpak version
 # bundles libndi internally - no manual NDI SDK install needed on the host.
@@ -179,6 +179,17 @@ ok "OBS + DistroAV installed. Just run:  flatpak run com.obsproject.Studio"
 flatpak install -y flathub com.github.dynobo.normcap
 
 ok "NormCap installed:  flatpak run com.github.dynobo.normcap"
+
+# --- LosslessCut: trim/cut video without re-encoding (stream copy) ---
+# Output is never bigger than the source and keeps full quality.
+# Home access lets it write exports directly. Without it, the Flatpak writes
+# through the document portal as a hidden ~/.xdp-*-XXXXXX temp file that gets
+# renamed at the end - moving/replacing files mid-export can leave the result
+# stranded under that hidden name.
+flatpak install -y flathub no.mifi.losslesscut
+flatpak override --user --filesystem=home no.mifi.losslesscut
+
+ok "LosslessCut installed:  flatpak run no.mifi.losslesscut"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -311,7 +322,7 @@ Installed:
   • Dev:      VS Code · Git · Node (nvm + LTS) · NestJS · Turbo · Claude Code
   •           Docker CE + Compose plugin · Python 3 + pipx + auto-editor
   • Media:    OBS Studio (Flatpak) + DistroAV NDI plugin
-  •           Shotcut · ubuntu-restricted-extras
+  •           Shotcut · LosslessCut (lossless trim) · ubuntu-restricted-extras
   • Comms:    Zoom · Telegram
   • Tools:    NormCap (OCR screen capture, Super+Shift+T)
   • System:   Avahi · ffmpeg · Tesseract · PostgreSQL client · wl-clipboard
@@ -329,10 +340,16 @@ Manual next steps:
   4. NormCap: press Super+Shift+T, drag a region, text is in your clipboard.
      First run downloads nothing extra - English OCR data ships in the Flatpak.
      Extra languages: NormCap settings (gear icon) → Languages.
-  5. (Optional) Install GNOME extensions via Extension Manager:
+  5. LosslessCut (trim video, no re-encode, no size increase):
+     drag the video in → move playhead → I = set cut start, O = set cut end
+     (, . step one frame) → Export. Original stays untouched; the new file is
+     saved next to it as <name>-<start>-<end>.<ext>.
+     Lossless cuts snap to keyframes; enable "Smart cut" in settings for
+     frame-accurate starts.
+  6. (Optional) Install GNOME extensions via Extension Manager:
        - Dash to Panel (charlesg99)
        - Anything else you like
-  6. (Optional) Sign in to Claude Code:  claude  → /login
+  7. (Optional) Sign in to Claude Code:  claude  → /login
 
 If NDI sources don't appear on the LAN:
   - Confirm both machines are on the same subnet
