@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""List directories of recent Claude Code and pi sessions, newest first.
+
+Usage:
+  recent-sessions            numbered table (default: 15 rows)
+  recent-sessions -n 30      more rows
+  recent-sessions --all      include directories that no longer exist
+  recent-sessions --tsv      machine-readable: tool<TAB>epoch<TAB>path
+
+Reads only local session files; nothing is modified.
+  Claude Code: ~/.claude/projects/<dir>/<session>.jsonl  ("cwd" field)
+  pi:          ~/.pi/agent/sessions/<dir>/<session>.jsonl (first line "cwd")
+"""
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CLAUDE = HOME / ".claude" / "projects"
+PI = HOME / ".pi" / "agent" / "sessions"
+
+
+def cwd_of(path, max_lines=60):
+    """Return the session's cwd from the first lines of a jsonl file."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for i, line in enumerate(f):
+                if i >= max_lines:
+                    break
+                if '"cwd"' not in line:
+                    continue
+                try:
+                    cwd = json.loads(line).get("cwd")
+                except (ValueError, AttributeError):
+                    continue
+                if cwd:
+                    return cwd
+    except OSError:
+        pass
+    return None
+
+
+def newest_per_dir(root, tool, latest):
+    """For each project folder, read only its newest session file."""
+    if not root.is_dir():
+        return
+    for proj in root.iterdir():
+        if not proj.is_dir():
+            continue
+        files = [(f.stat().st_mtime, f) for f in proj.glob("*.jsonl")]
+        for mtime, f in sorted(files, reverse=True):
+            cwd = cwd_of(f)
+            if not cwd:
+                continue  # empty/aborted session, try the next newest
+            if cwd not in latest or mtime > latest[cwd][1]:
+                latest[cwd] = (tool, mtime)
+            break
+
+
+def age(seconds):
+    for unit, size in (("d", 86400), ("h", 3600), ("m", 60)):
+        if seconds >= size:
+            return f"{int(seconds // size)}{unit} ago"
+    return "now"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("-n", type=int, default=15, help="rows to show (default 15)")
+    p.add_argument("--all", action="store_true", help="include deleted directories")
+    p.add_argument("--tsv", action="store_true", help="tool<TAB>epoch<TAB>path output")
+    a = p.parse_args()
+
+    latest = {}
+    newest_per_dir(CLAUDE, "claude", latest)
+    newest_per_dir(PI, "pi", latest)
+
+    rows = sorted(latest.items(), key=lambda kv: kv[1][1], reverse=True)
+    if not a.all:
+        rows = [r for r in rows if os.path.isdir(r[0])]
+    rows = rows[: a.n]
+
+    now = time.time()
+    home = str(HOME)
+    for i, (cwd, (tool, mtime)) in enumerate(rows, 1):
+        if a.tsv:
+            print(f"{tool}\t{int(mtime)}\t{cwd}")
+        else:
+            shown = "~" + cwd[len(home):] if cwd.startswith(home) else cwd
+            print(f"{i:>3}  {age(now - mtime):>8}  {tool:<6}  {shown}")
+
+
+if __name__ == "__main__":
+    main()
