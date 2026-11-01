@@ -44,7 +44,7 @@ touch "$BASHRC"
 if grep -qF "$SOURCE_LINE" "$BASHRC"; then
   echo "ok      ~/.bashrc sources resume.sh"
 else
-  printf '\n# session-resume: resume picker + t tmux alias\n%s\n' "$SOURCE_LINE" >> "$BASHRC"
+  printf '\n# session-resume: resume picker + t (tmux on this folder)\n%s\n' "$SOURCE_LINE" >> "$BASHRC"
   green "added resume.sh source line to ~/.bashrc"
 fi
 

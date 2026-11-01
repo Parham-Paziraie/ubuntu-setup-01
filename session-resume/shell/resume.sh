@@ -30,5 +30,32 @@ resume() {
   "$tool" --continue
 }
 
-# One tmux session for everything: attach if it exists, create it if not.
-alias t='tmux new-session -A -s main'
+# t: open tmux on the folder you are in.
+#   - first run after boot: starts tmux and restores the last saved tabs
+#   - a tab for this folder already exists: switches to it
+#   - otherwise: opens a new tab here
+# Everything lives in one tmux session called "main"; you never type it.
+t() {
+  local restore="$HOME/.tmux/plugins/tmux-resurrect/scripts/restore.sh"
+  if ! tmux has-session -t main 2>/dev/null; then
+    tmux new-session -d -s main -c "$PWD"
+    # Runs to completion before we continue (replaces the empty first tab).
+    [ -x "$restore" ] && [ -e "$HOME/.local/share/tmux/resurrect/last" ] &&
+      tmux run-shell "$restore"
+  fi
+
+  local win
+  win="$(tmux list-windows -t main -F '#{window_id} #{pane_current_path}' |
+    awk -v d="$PWD" '{id=$1; $1=""; if (substr($0,2)==d) {print id; exit}}')"
+  if [ -n "$win" ]; then
+    tmux select-window -t "$win"
+  else
+    win="$(tmux new-window -P -F '#{window_id}' -t main -c "$PWD")"
+  fi
+
+  if [ -n "${TMUX:-}" ]; then
+    tmux switch-client -t main
+  else
+    tmux attach-session -t main
+  fi
+}
