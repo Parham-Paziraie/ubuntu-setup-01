@@ -30,32 +30,60 @@ resume() {
   "$tool" --continue
 }
 
-# t: open tmux on the folder you are in.
-#   - first run after boot: starts tmux and restores the last saved tabs
-#   - a tab for this folder already exists: switches to it
-#   - otherwise: opens a new tab here
-# Everything lives in one tmux session called "main"; you never type it.
+# t: open the tmux session for the folder you are in (one session per project).
+#   - first run after boot: starts tmux and restores the last saved sessions
+#   - a session for this folder already exists: attaches to it
+#   - otherwise: creates one, named after the folder
+# Run it in a fresh Ghostty window per project: each window = one project,
+# its tmux tabs (windows) all start in that folder.
 t() {
+  local dir="$PWD" boot="" s
   local restore="$HOME/.tmux/plugins/tmux-resurrect/scripts/restore.sh"
-  if ! tmux has-session -t main 2>/dev/null; then
-    tmux new-session -d -s main -c "$PWD"
-    # Runs to completion before we continue (replaces the empty first tab).
+  if ! tmux has-session 2>/dev/null; then
+    # Throwaway session so the server exists while resurrect restores.
+    boot="__boot"
+    tmux new-session -d -s "$boot" -c "$dir"
     [ -x "$restore" ] && [ -e "$HOME/.local/share/tmux/resurrect/last" ] &&
       tmux run-shell "$restore"
   fi
 
-  local win
-  win="$(tmux list-windows -t main -F '#{window_id} #{pane_current_path}' |
-    awk -v d="$PWD" '{id=$1; $1=""; if (substr($0,2)==d) {print id; exit}}')"
-  if [ -n "$win" ]; then
-    tmux select-window -t "$win"
-  else
-    win="$(tmux new-window -P -F '#{window_id}' -t main -c "$PWD")"
+  s="$(_t_find_session "$dir")"
+  if [ -z "$s" ]; then
+    s="$(_t_new_name "$dir")"
+    tmux new-session -d -s "$s" -c "$dir"
   fi
+  [ -n "$boot" ] && tmux kill-session -t "=$boot" 2>/dev/null
 
   if [ -n "${TMUX:-}" ]; then
-    tmux switch-client -t main
+    tmux switch-client -t "=$s"
   else
-    tmux attach-session -t main
+    # -c resets the session folder (new tabs open here), e.g. after a restore.
+    tmux attach-session -t "=$s" -c "$dir"
   fi
 }
+
+# Session for $1: one started in that folder, or one named after it whose
+# folder is inside it (resurrect restores the session in its first tab's folder).
+_t_find_session() {
+  local base
+  base="$(_t_clean "$(basename "$1")")"
+  tmux list-sessions -F "#{session_name}"$'\t'"#{session_path}" | awk -F'\t' -v d="$1" -v b="$base" '
+    $1 == "__boot" { next }
+    $2 == d { print $1; found=1; exit }
+    $1 == b && index($2 "/", d "/") == 1 { named=$1 }
+    END { if (!found && named != "") print named }'
+}
+
+# Folder name, made unique: "api", then "parent-api", then "parent-api-2"...
+_t_new_name() {
+  local name n=2
+  name="$(_t_clean "$(basename "$1")")"
+  tmux has-session -t "=$name" 2>/dev/null &&
+    name="$(_t_clean "$(basename "$(dirname "$1")")")-$name"
+  local try="$name"
+  while tmux has-session -t "=$try" 2>/dev/null; do try="$name-$((n++))"; done
+  echo "$try"
+}
+
+# tmux session names cannot contain "." or ":"
+_t_clean() { local x="${1//./_}"; echo "${x//:/_}"; }

@@ -6,7 +6,7 @@ There are two tools here. Use one or both:
 
 | Tool | What it does | Needs tmux? |
 |---|---|---|
-| **tmux + resurrect + continuum** | Restores every terminal tab in its folder and relaunches `claude --continue` / `pi --continue` on its own | yes |
+| **`t` (tmux + resurrect + continuum)** | One Ghostty window per project, tabs inside it. After a reboot, every project and tab comes back in its folder and relaunches `claude --continue` / `pi --continue` | yes |
 | **`resume`** | Lists the folders where you last used claude/pi, newest first. Pick a number and it opens that one | no |
 
 ## Install
@@ -26,50 +26,91 @@ What it does:
 
 ---
 
-## Part 1: tmux, the short version
+## Part 1: `t`, one tmux session per project
 
-### The fear: "do I need a new tmux per folder and remember its name?"
+### The model
 
-No. **Use one tmux session for everything.** It's called `main`, and you never type that name yourself.
+Same as plain Ghostty (one window per project, tabs inside), but it survives closing the window and rebooting:
 
 ```
-tmux session "main"            <- one, always the same
- ├─ window 1: ubuntu-setup     <- names come from the folder, automatically
- ├─ window 2: my-universe
- └─ window 3: firstmate
+Ghostty window  "ubuntu-setup - ..."   <- tmux session = one project folder
+ ├─ tab 1: ubuntu-setup                <- tmux windows, start in that folder
+ └─ tab 2: session-resume
+Ghostty window  "my-universe - ..."    <- another project, its own window
+ └─ tab 1: my-universe
 ```
 
-- **session** = the whole workspace. You only ever have one (`main`).
-- **window** = a tab inside it. One per project folder. **The name is set automatically** to the folder you're in (`cd` somewhere and the name changes).
-- **pane** = a split inside a window (optional, e.g. claude on the left, a shell on the right).
+- **session** = one project = one Ghostty window. Named after the folder (`parent-folder` if that name is taken). Drag/maximize each window like before.
+- **window** = a tab in the bottom bar. The tab name follows the folder you `cd` into.
+- **pane** = a split inside a tab (optional).
+- Ghostty window title = `project - tab`, so Alt+Tab shows which project is which.
 
-### Daily use
+### How to use
 
-Your normal flow stays the same: in Files, right-click a folder, **Open in Ghostty**, then type `t`.
+1. In Files, right-click a project folder, **Open in Ghostty**.
+2. Type `t`.
+   - First `t` after boot: starts tmux, **restores all saved projects**, then opens this folder's session.
+   - Session for this folder exists: opens it (your tabs, your claude).
+   - None yet: creates one for this folder.
+3. Work as usual. New tabs open in the project folder.
+4. Done for now? Just close the Ghostty window. Everything keeps running; `t` in that folder brings it back.
 
-`t` looks at the folder you are in:
+Repeat per project: each one gets its own Ghostty window.
 
-| Situation | What `t` does |
+### Keys
+
+`Ctrl+b` is the "prefix": press Ctrl+b, let go, then press the key.
+
+**Mouse**
+
+| Action | Does |
 |---|---|
-| First `t` after boot | starts tmux, **restores all saved tabs**, then goes to the tab for this folder (or opens one) |
-| A tab for this folder already exists | switches to it (so you land on that project's claude) |
-| No tab for this folder yet | opens a new tab here. Run `claude` in it |
+| Click a tab | switch to it |
+| Double-click empty bottom bar | new tab in the project folder |
+| Right-click a tab | menu: **New After** (`w`) / **New At End** (`W`) in that tab's folder, **Move to Session** (`M`), Rename (`n`), Kill (`X`), Swap Left/Right |
+| Click a split | focus it |
+| Drag a split border | resize |
+| Wheel | scroll back (`q` leaves scroll mode) |
+| Shift + drag | select text with Ghostty's own selection (copy as usual) |
 
-No `cd`, no names to remember.
+**Tabs**
 
-| You want to | Do this |
+| Key | Does |
 |---|---|
-| Open a project | Files, right-click, Open in Ghostty, `t` |
-| Switch tabs | click the tab in the bottom bar, or `Ctrl+b` then the tab number |
-| Split the screen | `Ctrl+b` then `%` (side by side) or `"` (top/bottom) |
-| Move between splits | click it |
-| Scroll back | mouse wheel (press `q` to leave scroll mode) |
-| Close a tab | exit the program, then type `exit` |
-| Leave tmux but keep it all running | `Ctrl+b` then `d` (detach), or just close Ghostty. `t` brings it back |
-| Save right now | `Ctrl+b` then `Ctrl+s` |
-| Restore by hand | `Ctrl+b` then `Ctrl+r` |
+| `Ctrl+b c` | new tab in the current folder |
+| `Ctrl+b 1..9` | go to tab N |
+| `Ctrl+b n` / `p` | next / previous tab |
+| `Ctrl+b ,` | rename tab (stops following the folder) |
+| `Ctrl+b &` | close tab |
+| `Ctrl+b M` | move this tab to another project (pick from the list) |
 
-`Ctrl+b` is the "prefix": press Ctrl+b, let go, then press the next key.
+**Projects (sessions)**
+
+| Key | Does |
+|---|---|
+| `Ctrl+b s` | list all projects, Enter to jump, `x` to kill one |
+| `Ctrl+b w` | list all projects + their tabs |
+| `Ctrl+b $` | rename this project |
+| `Ctrl+b d` | detach (same as closing the window) |
+
+**Splits**
+
+| Key | Does |
+|---|---|
+| `Ctrl+b %` | split side by side |
+| `Ctrl+b "` | split top/bottom |
+| `Ctrl+b z` | zoom this split full-tab (again to unzoom) |
+| `Ctrl+b x` | close this split |
+
+**Save / config**
+
+| Key | Does |
+|---|---|
+| `Ctrl+b Ctrl+s` | save now (auto-save runs every 5 min) |
+| `Ctrl+b Ctrl+r` | restore by hand |
+| `Ctrl+b r` | reload `tmux.conf` |
+
+Don't use Ghostty's own new tab (`Ctrl+Shift+T`) inside tmux: that tab is a plain shell and isn't saved.
 
 ### What happens on shutdown and boot
 
@@ -77,9 +118,10 @@ No `cd`, no names to remember.
 while you work    continuum saves all tabs + folders + what was running, every 5 min
                   -> ~/.local/share/tmux/resurrect/last
 laptop off        tmux dies (that's normal)
-laptop on         open Ghostty anywhere, type t
+laptop on         open Ghostty in a project folder, type t
                   -> t sees tmux is not running and restores the last save:
-                     every tab, in its folder, with its old screen text
+                     every project session + tab, in its folder, with its old screen text
+                  -> other projects: open Ghostty in that folder, t (already restored)
                   -> tabs that had claude run:  claude --continue
                      tabs that had pi run:      pi --continue
 ```
@@ -91,8 +133,7 @@ laptop on         open Ghostty anywhere, type t
 - **Up to 5 minutes can be lost.** Work done after the last auto-save isn't saved. Before a planned shutdown, press `Ctrl+b Ctrl+s`.
 - **Two claude tabs in the same folder** both come back as `claude --continue`, which is the *latest* conversation in that folder. For the other one, quit and run `claude --resume` to pick it from the list.
 - **Restore only runs from `t`** when tmux is not running yet (the first `t` after boot). Plain `tmux` does not restore. If tmux is already running, `Ctrl+b Ctrl+r` restores by hand.
-- The bottom bar's tab names follow the folder of whatever is running in the tab. Want a fixed name? `Ctrl+b ,` to rename it.
-- Changed `tmux.conf`? `Ctrl+b r` reloads it.
+- Plain `tmux` (without `t`) makes numbered sessions (`0`, `1`, ...) that aren't tied to a folder. Use `t`; kill stray ones from `Ctrl+b s` with `x`.
 
 ---
 
@@ -134,9 +175,9 @@ Where it reads from (read-only):
 | File | Purpose |
 |---|---|
 | `install.sh` | sets everything up |
-| `tmux.conf` | tmux config: mouse, tab names from folder names, plugins, auto save/restore |
+| `tmux.conf` | tmux config: mouse, tab names from folders, window titles, right-click menu, plugins, auto save/restore |
 | `bin/recent-sessions` | Python script: lists the newest session folder per project |
-| `shell/resume.sh` | `resume` and `t` commands, loaded from `~/.bashrc` |
+| `shell/resume.sh` | `resume` and `t` (per-project sessions), loaded from `~/.bashrc` |
 
 ## Uninstall
 
