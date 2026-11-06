@@ -114,10 +114,9 @@ import shutil
 import subprocess
 from urllib.parse import unquote, urlparse
 
-import gi
-
-gi.require_version("Nautilus", "4.0")
-from gi.repository import GObject, Nautilus  # noqa: E402
+# No gi.require_version: Nautilus pins its own API version (4.0, 4.1...)
+# before loading extensions, and hardcoding one breaks on newer Nautilus.
+from gi.repository import GObject, Nautilus
 
 # (label, command name, fallback path, flag used to set the start directory).
 # The fallback path matters because Nautilus does not always inherit the login
