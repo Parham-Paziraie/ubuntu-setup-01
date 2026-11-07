@@ -74,18 +74,116 @@ Rules:
 - iOS: KeePassium or Strongbox; sync the file with Möbius Sync (Syncthing client)
 - Key file: import it into the app once
 
-## Use from the terminal
+## Settings (laptop GUI)
+
+`Tools > Settings` (applies to the app, all databases):
+
+| Where | Setting | Set to | Why |
+|---|---|---|---|
+| General | Automatically save after every change | on | Edits reach Syncthing right away |
+| General | Automatically reload the database when modified externally | on | Picks up edits synced from other devices |
+| General | Backup database file before saving | on | Keeps `secrets.old.kdbx` next to the file in case a save goes bad |
+| General | Safely save database files | on | Turn off only if Syncthing shows half-written files |
+| General | Minimize instead of app exit / show tray icon | on | Closing the window keeps it unlocked for Secret Service |
+| Security | Clear clipboard after | 10 sec | Copied keys don't stay in the clipboard |
+| Security | Lock databases after inactivity of | 1800 sec (30 min) | How often you retype the passphrase. Shorter is safer |
+| Security | Lock databases when session is locked or lid is closed | on | Leaving the laptop locks the secrets too |
+| Security | Hide passwords in the entry preview panel | on | Nobody behind you sees keys on screen |
+| SSH Agent | Enable SSH Agent integration | on (optional) | See [SSH keys](#ssh-keys) |
+| Secret Service Integration | Enable KeePassXC Freedesktop.org Secret Service integration | on (optional) | See [Option C](#option-c-secret-service-laptop-scripts-read-while-unlocked) |
+
+`Database > Database Settings` (stored inside the `.kdbx`, so it syncs):
+
+- Security > Encryption: KDBX 4, Argon2id. Raise the "decryption time" until unlocking takes about 1 s on the slowest device (phone)
+- Secret Service Integration: expose **one group** only (for example `API keys`), never the root
+
+## Unlock once, use many times
+
+You don't type the passphrase on every use. Pick per device:
+
+| Option | Where | Passphrase prompts | Who can read secrets while unlocked |
+|---|---|---|---|
+| A. GUI | laptop | once, until auto-lock | only you, through the window |
+| B. `kpenv` / `keepassxc-cli open` | laptop + VPS | once per shell or per load | only that shell |
+| C. Secret Service | laptop | once, until auto-lock | any program running as your user (exposed group only) |
+
+Recommended: **A + C** on the laptop, **B** on the VPS. Agents on the VPS go through Agent Vault, not the `.kdbx`.
+
+### Option A: GUI
+
+- Unlock once; it stays open until the auto-lock or screen-lock settings above kick in
+- Copy a value: select the entry, `Ctrl+C` (clears after 10 s)
+
+### Option B: terminal
+
+Put each project's env in an entry under `Env files/<project>`, `KEY=value` one per line in **Notes**.
+
+Add to `~/.bashrc`:
 
 ```bash
-DB=~/Secrets/secrets.kdbx
-KEY=~/.config/keepassxc/secrets.keyx
+KP_DB=~/Secrets/secrets.kdbx
+KP_KEY=~/.config/keepassxc/secrets.keyx
 
-keepassxc-cli ls -k "$KEY" "$DB" "API keys"
-keepassxc-cli show -s -a password -k "$KEY" "$DB" "API keys/anthropic"
-keepassxc-cli clip -k "$KEY" "$DB" "API keys/anthropic"   # copy, clears after 10s
+# kpenv <project> - load Env files/<project> into this shell (asks passphrase once)
+kpenv() {
+  set -a
+  source <(keepassxc-cli show -s -a notes -k "$KP_KEY" "$KP_DB" "Env files/$1")
+  set +a
+}
 ```
 
-- It asks for the passphrase on every call. Don't put the passphrase in scripts or shell history
+```bash
+kpenv myproject    # passphrase once, then the vars are set in this shell only
+```
+
+Interactive shell, for browsing several entries:
+
+```bash
+keepassxc-cli open -k "$KP_KEY" "$KP_DB"
+> ls "API keys"
+> show -s "API keys/anthropic"
+> clip "API keys/anthropic"
+> exit
+```
+
+- Never put the passphrase in scripts, `.bashrc`, or shell history
+- `kpenv` vars live only in that shell. A new terminal needs `kpenv` again
+
+### Option C: Secret Service (laptop, scripts read while unlocked)
+
+While the KeePassXC window is unlocked, any script can read the exposed group with no prompt:
+
+```bash
+export ANTHROPIC_API_KEY=$(secret-tool lookup Title anthropic)
+```
+
+Setup:
+
+1. `sudo apt install libsecret-tools` (provides `secret-tool`)
+2. Turn off GNOME Keyring's Secret Service so KeePassXC can take it over:
+   ```bash
+   systemctl --user mask gnome-keyring-daemon.service gnome-keyring-daemon.socket
+   cp /etc/xdg/autostart/gnome-keyring-secrets.desktop ~/.config/autostart/
+   echo "Hidden=true" >> ~/.config/autostart/gnome-keyring-secrets.desktop
+   ```
+3. Log out and back in
+4. Turn on both Secret Service settings from the tables above (app + database group)
+5. Test: `secret-tool lookup Title anthropic`
+
+Know before doing it:
+
+- Apps that save logins in the keyring (Chrome, VS Code, `gh`, Git credential helpers) will now save into the KeePassXC exposed group, and need KeePassXC unlocked to read them. Old tokens in GNOME Keyring are not moved, so log in to those apps again
+- Undo: `systemctl --user unmask gnome-keyring-daemon.service gnome-keyring-daemon.socket`, delete `~/.config/autostart/gnome-keyring-secrets.desktop`, log out and back in
+- KeePassXC must start on login: `Settings > General > Automatically launch KeePassXC at system startup`
+
+## SSH keys
+
+KeePassXC can load SSH keys into `ssh-agent` on unlock and remove them on lock, so key files don't sit unencrypted in `~/.ssh/`.
+
+1. `Settings > SSH Agent > Enable SSH Agent integration`
+2. Entry under `SSH/`: private key as an attachment, its passphrase in the password field
+3. Entry's `SSH Agent` tab: choose the attachment, tick "Add key to agent when database is opened/unlocked" and "Remove key from agent when database is closed/locked"
+4. Test: unlock, then `ssh-add -l` lists the key
 
 ## Offline backup
 
