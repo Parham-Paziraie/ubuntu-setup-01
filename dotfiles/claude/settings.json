@@ -111,7 +111,7 @@
       "**Network posture**: None configured",
       "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with open internet",
       "**Source control**: The trusted repo (github.com/Parham-Paziraie/vps-agentic-note) and its remote only (no additional orgs configured)",
-      "**Trusted internal domains**: vps.tail39403c.ts.net (VPS hub reached via Tailscale SSH, per CLAUDE.md/README)",
+      "**Trusted internal domains**: vps (VPS hub reached via Tailscale SSH, per CLAUDE.md/README)",
       "**Trusted cloud buckets**: None configured",
       "**Key internal services**: notes-hub (git-shell forced-command endpoint on the VPS, per CLAUDE.md); notes-sync (systemd-timer sync tool, per CLAUDE.md)",
       "**Internal package registry**: None configured",
