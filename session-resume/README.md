@@ -52,6 +52,7 @@ Ghostty window  "my-universe - ..."    <- another project, its own window
    - First `t` after boot: starts tmux, **restores all saved projects**, then opens this folder's session.
    - Session for this folder exists: opens it (your tabs, your claude).
    - None yet: creates one for this folder.
+   - Project already open in another Ghostty window: the new window shares the same tabs but shows its own tab (a "view" session, `project-2`). Closing that window removes the view only, the tabs stay.
 3. Work as usual. New tabs open in the project folder.
 4. Done for now? Just close the Ghostty window. Everything keeps running; `t` in that folder brings it back.
 

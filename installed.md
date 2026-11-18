@@ -53,3 +53,11 @@ _____________
   curl -fsSLo /tmp/supabase.deb https://github.com/supabase/cli/releases/download/v$V/supabase_${V}_linux_amd64.deb
   sudo dpkg -i /tmp/supabase.deb
   supabase --version
+  
+  _________________________
+  
+  ## voice to text
+  
+  
+  sudo add-apt-repository ppa:canonical-desktop-team/myna
+sudo apt install myna-config

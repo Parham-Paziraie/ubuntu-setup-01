@@ -54,21 +54,39 @@ t() {
   fi
   [ -n "$boot" ] && tmux kill-session -t "=$boot" 2>/dev/null
 
+  _t_drop_views
   if [ -n "${TMUX:-}" ]; then
     tmux switch-client -t "=$s"
   else
+    # Project already open in another window: attach to a "view" session that
+    # shares its tabs but keeps its own current tab. Gone when the window closes.
+    if [ "$(tmux display-message -p -t "=$s:" '#{session_attached}')" -gt 0 ]; then
+      local v="$s-2" n=3
+      while tmux has-session -t "=$v" 2>/dev/null; do v="$s-$((n++))"; done
+      tmux new-session -d -t "=$s" -s "$v" -c "$dir"
+      # set after attaching: tmux kills an unattached session the moment it's set
+      tmux attach-session -t "=$v" -c "$dir" \; set-option destroy-unattached on
+      return
+    fi
     # -c resets the session folder (new tabs open here), e.g. after a restore.
     tmux attach-session -t "=$s" -c "$dir"
   fi
 }
 
-# Session for $1: one started in that folder, or one named after it whose
-# folder is inside it (resurrect restores the session in its first tab's folder).
+# Kill leftover view sessions nobody is looking at (e.g. brought back by a restore).
+_t_drop_views() {
+  tmux list-sessions -F "#{session_name}"$'\t'"#{session_group}"$'\t'"#{session_grouped}"$'\t'"#{session_attached}" |
+    awk -F'\t' '$3 == 1 && $1 != $2 && $4 == 0 { print $1 }' |
+    while read -r x; do tmux kill-session -t "=$x"; done
+}
+
+# Session for $1 (views skipped): one started in that folder, or one named after
+# it whose folder is inside it (resurrect restores the session in its first tab's folder).
 _t_find_session() {
   local base
   base="$(_t_clean "$(basename "$1")")"
-  tmux list-sessions -F "#{session_name}"$'\t'"#{session_path}" | awk -F'\t' -v d="$1" -v b="$base" '
-    $1 == "__boot" { next }
+  tmux list-sessions -F "#{session_name}"$'\t'"#{session_path}"$'\t'"#{session_grouped}"$'\t'"#{session_group}" | awk -F'\t' -v d="$1" -v b="$base" '
+    $1 == "__boot" || ($3 == 1 && $1 != $4) { next }
     $2 == d { print $1; found=1; exit }
     $1 == b && index($2 "/", d "/") == 1 { named=$1 }
     END { if (!found && named != "") print named }'

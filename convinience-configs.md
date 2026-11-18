@@ -83,3 +83,18 @@ A short name that runs a longer command, e.g. `vps` for `ssh parham@vps`.
    ```bash
    source ~/.bashrc
    ```
+
+### Current aliases in `~/.bashrc`
+
+```bash
+alias vps="ssh parham@vps"
+
+# Turn system sleep off/on (suspend, hibernate, hybrid-sleep)
+alias sleep-off="sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target"
+alias sleep-on="sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target"
+```
+
+- `sleep-off`: masks the sleep targets, so lid close, idle timeout, and the menu can't suspend. Survives reboot.
+- `sleep-on`: unmasks them, back to normal.
+- Check state: `systemctl is-enabled sleep.target suspend.target` -> `masked` means sleep is off.
+- Screen blanking/lock is separate (GNOME settings), not affected.
