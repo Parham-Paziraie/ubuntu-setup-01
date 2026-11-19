@@ -2,7 +2,7 @@
 #   - YouTube OAuth refresh + access token  (basic.ini, [YouTube])
 #   - obs-websocket server password         (plugin_config/obs-websocket/config.json)
 #   - PulseAudio cookie
-# Never commit these (repo is private, but treat it as public).
+# Never commit these (repo is public).
 obs-backup-*/
 *.tar.gz
 

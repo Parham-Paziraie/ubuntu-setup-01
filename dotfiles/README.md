@@ -92,6 +92,6 @@ cp -a ~/.dotfiles-backup/<timestamp>/.claude/CLAUDE.md ~/.claude/   # restore or
 
 ## Repo hygiene
 
-- The repo is private, but treat it as if it could go public: no secrets, tokens, or personal details in tracked files.
+- The repo is public: no secrets, tokens, or personal details in tracked files.
 - Put private content in `PRIVATE_FILES` in `install.sh` and gitignore it, or keep it out of the repo.
 - Don't vendor third-party skills unless their license allows redistribution.
