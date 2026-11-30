@@ -11,6 +11,7 @@ Version-controlled Claude Code and agent configs. Each file lives here and is sy
 | `claude/settings.json`             | `~/.claude/settings.json`            | Model, hooks, plugins, marketplaces, UI prefs  |
 | `agents/hooks/`                    | `~/.agents/hooks/`                   | Shared command guard for Claude, Codex, Cursor |
 | `shell/claude-env.sh`              | sourced by `~/.bashrc`               | Claude Code env vars (auto-compact window)     |
+| `bin/read-aloud`                   | `~/.local/bin/read-aloud`            | Offline read-aloud (Piper + mpv), Super+R     |
 
 The source of truth is `links.txt`. `install.sh` reads it.
 
@@ -35,7 +36,7 @@ exec bash   # load the env vars
 What `install.sh` does:
 1. Links `~/.dotfiles` to this folder.
 2. For each line in `links.txt`, links `~/<target>` to `~/.dotfiles/<source>`.
-3. Moves anything already at a target to `~/.dotfiles-backup/<timestamp>/`. Nothing gets deleted.
+3. On a fresh machine, moves anything already at a target to `~/.dotfiles-backup/<timestamp>/`. Nothing gets deleted. Once set up, it stops instead if a real file replaced a link (`drifted`), so run `adopt` first.
 4. Creates private files (`claude/VOICE.md`) empty if missing. They are gitignored, so their content is never committed.
 5. Adds one line to `~/.bashrc` that sources `shell/claude-env.sh`.
 

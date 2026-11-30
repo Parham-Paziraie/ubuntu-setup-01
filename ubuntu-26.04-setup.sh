@@ -307,6 +307,42 @@ gsettings set "${NC_KEY_BASE}:${NC_PATH}" command 'flatpak run com.github.dynobo
 gsettings set "${NC_KEY_BASE}:${NC_PATH}" binding '<Super><Shift>t'
 ok "NormCap bound to Super+Shift+T"
 
+# --- Read aloud: Super+R (+ pause / seek keys) -------------------------------
+# Piper = offline neural TTS (espeak/festival/flite/pico all sound robotic).
+# dotfiles/bin/read-aloud speaks the mouse selection (or clipboard) through mpv.
+# Docs: read-aloud-piper-tts.md
+sudo apt install -y mpv socat wl-clipboard
+command -v piper >/dev/null || { command -v uv >/dev/null && uv tool install piper-tts || pipx install piper-tts; }
+PIPER_DIR="$HOME/.local/share/piper"
+PIPER_URL='https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx'
+mkdir -p "$PIPER_DIR"
+for f in "$PIPER_URL" "$PIPER_URL.json"; do
+  [ -f "$PIPER_DIR/${f##*/}" ] || curl -fsSL -o "$PIPER_DIR/${f##*/}" "$f"
+done
+
+# id | name | args | binding
+while IFS='|' read -r id name args key; do
+  RA_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$id/"
+  existing=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
+  if [[ "$existing" != *"$RA_PATH"* ]]; then
+    if [[ "$existing" == "@as []" || "$existing" == "[]" ]]; then
+      updated="['$RA_PATH']"
+    else
+      updated="${existing%]}, '$RA_PATH']"
+    fi
+    gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$updated"
+  fi
+  gsettings set "${NC_KEY_BASE}:${RA_PATH}" name    "$name"
+  gsettings set "${NC_KEY_BASE}:${RA_PATH}" command "$HOME/.local/bin/read-aloud $args"
+  gsettings set "${NC_KEY_BASE}:${RA_PATH}" binding "$key"
+done <<'KEYS'
+read-aloud|Read aloud (Piper)||<Super>r
+read-aloud-pause|Read aloud: pause/resume|pause|<Super><Shift>r
+read-aloud-back|Read aloud: -10s|back|<Super>bracketleft
+read-aloud-fwd|Read aloud: +10s|fwd|<Super>bracketright
+KEYS
+ok "Read aloud: Super+R start/stop, Super+Shift+R pause, Super+[ / Super+] seek (needs dotfiles/install.sh)"
+
 # ══════════════════════════════════════════════════════════════════════════════
 section "ghosty terminal"
 # ══════════════════════════════════════════════════════════════════════════════

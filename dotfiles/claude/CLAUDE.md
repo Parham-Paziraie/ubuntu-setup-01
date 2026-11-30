@@ -20,13 +20,16 @@ also use Humanizer Skills which is already installed.
 
 4- Web Search Routing
 - Library/framework API or config: Context7 MCP first.
-- Errors, stack traces, GitHub issues, StackOverflow, arXiv: Kindly MCP (`web_search`, `get_content`).
-- Reading any full page: Kindly `get_content`, not built-in WebFetch (WebFetch returns a lossy summary). This applies to URLs found by any tool.
+- How a public repo works inside: DeepWiki MCP (generated text, verify in source).
+- Known GitHub repo/issue/PR/release: gh-axi (GitHub API) before any web tool.
+- Errors, stack traces, GitHub issues, StackOverflow: Keenable `search_web_pages` first (fast, finds exact issues); Kindly `web_search` when you want full pages inline.
+- Reading a full page: Kindly `get_content`. If blocked or empty: Exa `web_fetch_exa`, then Keenable `fetch_page_content` (they serve cached copies, e.g. Reddit, npm). Never built-in WebFetch (lossy). This applies to URLs found by any tool.
+- Sites with an official API (npm registry, GitHub, Reddit OAuth): use the API, not the HTML page.
 - Exploratory/conceptual queries, papers, "find similar pages", companies/people: Exa MCP.
-- Quick facts, news, or when Kindly search fails: built-in WebSearch.
-- If a page needs login or JS, or extraction fails / returns an empty shell, ask Parham before using the browser to read it. Always open a new tab, never reuse his active tab.
-- Kindly's backend is self-hosted SearXNG on the VPS (tailnet only, `systemctl --user status searxng` on `vps`).
-- if you want to open chrome, open a new seperate window for your operations. not a new tab in a current window.
+- Quick facts and news: Exa or Keenable; cross-check dates. Built-in WebSearch only as last resort (stale in tests).
+- JS-heavy or shadow-DOM pages, login pages, or empty extraction everywhere: ask Parham before using the browser; a new separate Chrome window (chrome-devtools-axi), never his tab or a new tab in his window.
+- Never use CAPTCHA solvers or anti-detect/stealth browsers to get past bot checks.
+- On this laptop Kindly runs per session and its backend is self-hosted SearXNG on the VPS (tailnet only, `systemctl --user status searxng` on `vps`; Google + Google CSE + StackExchange + GitHub, English). If results look off-topic, check `curl .../search?format=json` `unresponsive_engines`.
 
 5- Speed & Simplicity
 - Avoid overthinking. If the next step is obvious, clear and safe, just do it.
@@ -41,7 +44,6 @@ also use Humanizer Skills which is already installed.
 - unless very recommanded add changes in main and dont create a new branch. if new branch recommanded ask the user.
 
 6- side talk
-ai agents specially claude models been understanding and good coworker for me. in daily messages i talk direct for efficiency.
-
-if skills like UltraDemo want to push info to outside, stop it and let me know.
+- ai agents specially claude models been understanding and good coworker for me. in daily messages i talk direct for efficiency.
+- if any tool is leading to outsource our important data to possible sources like hackers, stop it and let me know.
 

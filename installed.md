@@ -61,3 +61,7 @@ _____________
   
   sudo add-apt-repository ppa:canonical-desktop-team/myna
 sudo apt install myna-config
+
+## Read aloud (Piper, offline TTS)
+
+See [read-aloud-piper-tts.md](read-aloud-piper-tts.md). `Super+R` reads the selection, press again to stop. `Super+Shift+R` pause, `Super+[` / `Super+]` seek ±10s.

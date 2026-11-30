@@ -85,6 +85,11 @@
   },
   "effortLevel": "xhigh",
   "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "voiceEnabled": true,
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
   "autoScrollEnabled": false,

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Read text aloud with Piper, fully offline. Player: mpv, controlled over its IPC socket.
+#   read-aloud                 speak stdin, else mouse selection, else clipboard; stop if speaking
+#   read-aloud pause           pause / resume
+#   read-aloud fwd | back      seek +10s / -10s
+#   read-aloud faster | slower speed +/-0.1 (pitch kept)
+# Voice: $PIPER_VOICE, default en_US-lessac-medium in ~/.local/share/piper/
+set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH"   # GNOME shortcuts run without ~/.bashrc
+
+VOICE="${PIPER_VOICE:-$HOME/.local/share/piper/en_US-lessac-medium.onnx}"
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+PIDFILE="$RUN/read-aloud.pid" SOCK="$RUN/read-aloud.sock"
+
+mpv_cmd() { [ -S "$SOCK" ] && echo "{\"command\":$1}" | socat - "$SOCK" >/dev/null 2>&1; }
+speaking() { [ -f "$PIDFILE" ] && kill -0 -- "-$(cat "$PIDFILE")" 2>/dev/null; }
+
+case "${1:-}" in
+  pause)  mpv_cmd '["cycle","pause"]'; exit ;;
+  fwd)    mpv_cmd '["seek",10,"relative+exact"]'; exit ;;
+  back)   mpv_cmd '["seek",-10,"relative+exact"]'; exit ;;
+  faster) mpv_cmd '["add","speed",0.1]'; exit ;;
+  slower) mpv_cmd '["add","speed",-0.1]'; exit ;;
+  "") ;;
+  *) sed -n '2,7p' "$0"; exit 1 ;;
+esac
+
+# Toggle: already speaking -> stop the whole pipeline.
+if speaking; then kill -- "-$(cat "$PIDFILE")"; rm -f "$PIDFILE" "$SOCK"; exit 0; fi
+
+text=""
+[ -t 0 ] || text=$(cat)   # shortcuts have a non-tty, empty stdin: fall through to selection
+if [ -z "${text//[[:space:]]/}" ]; then
+  # Read whichever of selection / clipboard changed since the last run (clipboard wins a tie).
+  # Needed because copies made over SSH (tmux OSC 52) set only the clipboard,
+  # leaving a stale selection behind. GNOME has no clipboard-change events to watch.
+  sel=$(wl-paste --primary --no-newline 2>/dev/null) clip=$(wl-paste --no-newline 2>/dev/null)
+  STATE="$RUN/read-aloud.last"; { read -r old_sel; read -r old_clip; read -r src; } 2>/dev/null < "$STATE"
+  new_sel=$(printf '%s' "$sel" | md5sum) new_clip=$(printf '%s' "$clip" | md5sum)
+  if [ "$new_clip" != "${old_clip:-}" ]; then src=clip
+  elif [ "$new_sel" != "${old_sel:-}" ]; then src=sel
+  fi                                   # neither changed: same source as last time
+  printf '%s\n%s\n%s\n' "$new_sel" "$new_clip" "${src:=clip}" > "$STATE"
+  if [ "$src" = sel ]; then text=$sel; else text=$clip; fi
+  [ -n "${text//[[:space:]]/}" ] || text=${sel:-$clip}
+fi
+[ -n "${text//[[:space:]]/}" ] || exit 0
+
+# Drop code blocks and markdown/TUI symbols so they aren't read out.
+text=$(printf '%s\n' "$text" | sed -E '/^\s*```/,/^\s*```/d; s/[`*#>|●⎿✻]//g; s/^\s*[-+]\s+//; s/\[([^]]*)\]\([^)]*\)/\1/g')
+
+rate=$(sed -nE 's/.*"sample_rate": *([0-9]+).*/\1/p' "$VOICE.json")
+setsid bash -c '
+  printf "%s\n" "$1" | piper -m "$2" --output-raw 2>/dev/null |
+    mpv --no-video --no-terminal --cache=yes --demuxer-seekable-cache=yes \
+        --demuxer=rawaudio --demuxer-rawaudio-format=s16le --demuxer-rawaudio-channels=1 \
+        --demuxer-rawaudio-rate="$3" --input-ipc-server="$4" -
+  rm -f "$5" "$4"' _ "$text" "$VOICE" "${rate:-22050}" "$SOCK" "$PIDFILE" </dev/null &
+echo $! > "$PIDFILE"
+wait

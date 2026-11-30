@@ -9,7 +9,8 @@
 # Layout:
 #   ~/.dotfiles  -> <this directory>
 #   ~/<target>   -> ~/.dotfiles/<source>   (per line of links.txt)
-# Anything already at a target is moved to ~/.dotfiles-backup/<timestamp>/ first.
+# Fresh machine: anything already at a target is moved to ~/.dotfiles-backup/<timestamp>/ first.
+# Already set up: install stops if a real file replaced a link (use adopt).
 
 set -euo pipefail
 
@@ -43,7 +44,19 @@ link_root() {
 }
 
 link_all() {
-  local src target want
+  local src target want drift=0
+  # Already set up: a real file at a target means a tool replaced the link
+  # (e.g. Claude Code saving settings.json). Stop, so its changes aren't buried in a backup.
+  if [ "$FRESH" = 0 ]; then
+    while read -r src target; do
+      target="$HOME/$target"
+      [ -e "$target" ] && [ ! -L "$target" ] && { red "drifted  $target"; drift=1; }
+    done < <(entries)
+    if [ "$drift" = 1 ]; then
+      red "real files replaced links. run ./install.sh adopt to keep them, or delete them to use the repo version."
+      exit 1
+    fi
+  fi
   while read -r src target; do
     [ -e "$DIR/$src" ] || { red "missing in repo: $src"; continue; }
     target="$HOME/$target"
@@ -120,7 +133,7 @@ adopt() {
 }
 
 case "${1:-install}" in
-  install) link_root; ensure_private; link_all; hook_bashrc; echo; echo "done. open a new shell to load env vars." ;;
+  install) FRESH=1; [ -L "$DOTFILES" ] && FRESH=0; link_root; ensure_private; link_all; hook_bashrc; echo; echo "done. open a new shell to load env vars." ;;
   status) status ;;
   adopt) adopt ;;
   *) echo "usage: $0 [install|status|adopt]" >&2; exit 1 ;;

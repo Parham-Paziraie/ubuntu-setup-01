@@ -7,3 +7,4 @@ claude/CLAUDE.md                     .claude/CLAUDE.md
 claude/VOICE.md                      .claude/VOICE.md
 claude/settings.json                 .claude/settings.json
 agents/hooks                         .agents/hooks
+bin/read-aloud                       .local/bin/read-aloud
