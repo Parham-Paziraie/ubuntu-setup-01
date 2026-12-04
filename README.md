@@ -12,4 +12,4 @@ Scripts and notes for setting up a fresh Ubuntu 26.04 machine.
 
 ## Keep the summary current
 
-- If you added a new feature, add it in `~/created-by-me2/my-universe/side-projects/ubuntu-setup.md`.
+- If you added a new feature, add it in `~/created-by-me2/1-my-universe/side-projects/ubuntu-setup.md`.

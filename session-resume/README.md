@@ -12,7 +12,7 @@ There are two tools here. Use one or both:
 ## Install
 
 ```bash
-cd ~/created-by-me2/random-project/ubuntu-setup/session-resume
+cd ~/created-by-me2/8-ubuntu-setup/session-resume
 ./install.sh
 ```
 
@@ -150,11 +150,11 @@ laptop on         open Ghostty in a project folder, type t
 
 ```
 $ resume
-  1       now  claude  ~/created-by-me2/random-project/ubuntu-setup
-  2   34m ago  claude  ~/created-by-me2/random-project/agentic-dev
+  1       now  claude  ~/created-by-me2/8-ubuntu-setup
+  2   34m ago  claude  ~/created-by-me2/7-agentic-dev
   3    7h ago  pi      ~/created-by-me2/my-universe/marketing
 resume which? (number, Enter to cancel) 2
--> /home/x13/created-by-me2/random-project/agentic-dev (claude --continue)
+-> /home/x13/created-by-me2/7-agentic-dev (claude --continue)
 ```
 
 - `resume`: show the list and ask for a number
