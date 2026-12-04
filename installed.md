@@ -65,3 +65,51 @@ sudo apt install myna-config
 ## Read aloud (Piper, offline TTS)
 
 See [read-aloud-piper-tts.md](read-aloud-piper-tts.md). `Super+R` reads the selection, press again to stop. `Super+Shift+R` pause, `Super+[` / `Super+]` seek ±10s.
+
+
+__________________________
+
+1. 
+sudo apt update && sudo apt install -y curl
+Use code with caution.
+2. Run the official Antigravity CLI installer:bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+Use code with caution.
+3. Ensure ~/.local/bin is in your PATH and reload your shell:bash
+export PATH="$HOME/.local/bin:$PATH"
+source ~/.bashrc
+Use code with caution.
+(Use source ~/.zshrc if you use Zsh. If agy is still not found after reopening your terminal, add export PATH="$HOME/.local/bin:$PATH" to your ~/.bashrc.)
+4. Verify and launch:bash
+agy --version
+
+## AFFiNE (AppImage)
+
+Download the linux-x64 `.appimage` from https://github.com/toeverything/AFFiNE/releases.
+
+- Needs FUSE 2: `sudo apt install libfuse2t64`
+- Ubuntu 26.04 blocks the Electron sandbox (`kernel.apparmor_restrict_unprivileged_userns = 1`), so launch with `--no-sandbox`.
+
+```bash
+mkdir -p ~/Applications ~/.local/share/icons
+mv ~/Downloads/affine-*-linux-x64.appimage ~/Applications/affine.appimage
+chmod +x ~/Applications/affine.appimage
+
+# icon
+cd /tmp && ~/Applications/affine.appimage --appimage-extract 'usr/share/icons/hicolor/512x512/apps/affine-electron.png'
+cp squashfs-root/usr/share/icons/hicolor/512x512/apps/affine-electron.png ~/.local/share/icons/affine.png
+rm -rf squashfs-root
+
+# menu entry
+cat > ~/.local/share/applications/affine.desktop <<DESK
+[Desktop Entry]
+Name=AFFiNE
+Exec=$HOME/Applications/affine.appimage --no-sandbox %U
+Type=Application
+Categories=Office;
+Terminal=false
+Icon=$HOME/.local/share/icons/affine.png
+DESK
+```
+
+Update: replace `~/Applications/affine.appimage` with the new download (same name).
