@@ -71,7 +71,7 @@ Repeat per project: each one gets its own Ghostty window.
 | Right-click a tab | menu: **New After** (`w`) / **New At End** (`W`) in that tab's folder, **Move to Session** (`M`), Rename (`n`), Kill (`X`), Swap Left/Right |
 | Click a split | focus it |
 | Drag a split border | resize |
-| Wheel | scroll back (`q` leaves scroll mode) |
+| Wheel | scroll back (`q` leaves scroll mode; tuned to 1 line per event in `tmux.conf` so Ghostty scrolls 3 lines per wheel click instead of 15) |
 | Shift + drag | select text with Ghostty's own selection (copy as usual) |
 
 **Tabs**
@@ -135,6 +135,7 @@ laptop on         open Ghostty in a project folder, type t
 - **Two claude tabs in the same folder** both come back as `claude --continue`, which is the *latest* conversation in that folder. For the other one, quit and run `claude --resume` to pick it from the list.
 - **Restore only runs from `t`** when tmux is not running yet (the first `t` after boot). Plain `tmux` does not restore. If tmux is already running, `Ctrl+b Ctrl+r` restores by hand.
 - Plain `tmux` (without `t`) makes numbered sessions (`0`, `1`, ...) that aren't tied to a folder. Use `t`; kill stray ones from `Ctrl+b s` with `x`.
+- **Scroll speed in `agy` / `pi` vs `claude`:** `claude` uses alternate screen + mouse reporting and scrolls itself, while normal-screen TUIs (`agy`, `pi`, plain shells) fall back to tmux `copy-mode`. Because Ghostty sends 3 wheel events per mouse click (`mouse-scroll-multiplier = discrete:3`) and tmux's default `copy-mode` scrolls 5 lines per event (`3 × 5 = 15` lines/click), `tmux.conf` overrides `WheelUpPane`/`WheelDownPane` in `copy-mode` and `copy-mode-vi` to `-N 1` (3 lines/click). Change `-N 1` in `tmux.conf` and reload (`Ctrl+b r`) to adjust.
 
 ---
 
