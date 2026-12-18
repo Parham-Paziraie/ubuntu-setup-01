@@ -72,6 +72,7 @@ Repeat per project: each one gets its own Ghostty window.
 | Click a split | focus it |
 | Drag a split border | resize |
 | Wheel | scroll back (`q` leaves scroll mode; tuned to 1 line per event in `tmux.conf` so Ghostty scrolls 3 lines per wheel click instead of 15) |
+| Drag / double-click / triple-click | copy selection; when scrolled up, stays at your scroll position with highlight kept (click to clear, `q`/`Esc` or scroll to bottom to exit); when already at the bottom, exits scroll mode so you can keep typing |
 | Shift + drag | select text with Ghostty's own selection (copy as usual) |
 
 **Tabs**
@@ -136,6 +137,7 @@ laptop on         open Ghostty in a project folder, type t
 - **Restore only runs from `t`** when tmux is not running yet (the first `t` after boot). Plain `tmux` does not restore. If tmux is already running, `Ctrl+b Ctrl+r` restores by hand.
 - Plain `tmux` (without `t`) makes numbered sessions (`0`, `1`, ...) that aren't tied to a folder. Use `t`; kill stray ones from `Ctrl+b s` with `x`.
 - **Scroll speed in `agy` / `pi` vs `claude`:** `claude` uses alternate screen + mouse reporting and scrolls itself, while normal-screen TUIs (`agy`, `pi`, plain shells) fall back to tmux `copy-mode`. Because Ghostty sends 3 wheel events per mouse click (`mouse-scroll-multiplier = discrete:3`) and tmux's default `copy-mode` scrolls 5 lines per event (`3 × 5 = 15` lines/click), `tmux.conf` overrides `WheelUpPane`/`WheelDownPane` in `copy-mode` and `copy-mode-vi` to `-N 1` (3 lines/click). Change `-N 1` in `tmux.conf` and reload (`Ctrl+b r`) to adjust.
+- **Selecting text while scrolled up doesn't jump to the bottom:** tmux's default `MouseDragEnd1Pane` / `DoubleClick1Pane` / `TripleClick1Pane` runs `copy-pipe-and-cancel`, which exits `copy-mode` and snaps back to the end of the conversation. `tmux.conf` checks `#{>:#{scroll_position},0}`: when scrolled up it runs `copy-pipe-no-clear` (copies and stays put; clicking clears the highlight, `q`/`Esc` or scrolling to the bottom exits), and when already at the bottom it still runs `copy-pipe-and-cancel` so you can type right away.
 
 ---
 
