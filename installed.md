@@ -83,6 +83,22 @@ Use code with caution.
 4. Verify and launch:bash
 agy --version
 
+### Enable `auto` mode on Ubuntu 24.04+ / 26.04 (AppArmor)
+
+Ubuntu's `kernel.apparmor_restrict_unprivileged_userns = 1` blocks `agy`'s Linux namespace terminal sandbox, causing `auto` mode to be hidden from `Shift+Tab` and `/config`. Add a targeted AppArmor profile allowing `userns` for `~/.local/bin/agy*` (the wildcard covers auto-updated binaries):
+
+```bash
+printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile agy /home/%s/.local/bin/agy* flags=(unconfined) {\n  userns,\n}\n' "$USER" | sudo tee /etc/apparmor.d/agy && sudo apparmor_parser -r /etc/apparmor.d/agy
+```
+
+Then restart the shared CLI server so new sessions pick up the profile:
+
+```bash
+agy server restart
+```
+
+Verify by launching `agy` and pressing `Shift+Tab` — `auto` should now appear between `accept-edits` and `plan` (requires a personal Google account or GCP Pay-As-You-Go; not yet available on Workspace/Enterprise accounts).
+
 ## AFFiNE (AppImage)
 
 Download the linux-x64 `.appimage` from https://github.com/toeverything/AFFiNE/releases.
