@@ -67,37 +67,18 @@ sudo apt install myna-config
 See [read-aloud-piper-tts.md](read-aloud-piper-tts.md). `Super+R` reads the selection, press again to stop. `Super+Shift+R` pause, `Super+[` / `Super+]` seek ±10s.
 
 
-__________________________
+## Antigravity CLI (`agy`)
 
-1. 
+See [antigravity-cli.md](antigravity-cli.md) for the full guide (install, execution modes, Ubuntu AppArmor `auto` mode fix, and permission rules).
+
+Quick install:
+
+```bash
 sudo apt update && sudo apt install -y curl
-Use code with caution.
-2. Run the official Antigravity CLI installer:bash
 curl -fsSL https://antigravity.google/cli/install.sh | bash
-Use code with caution.
-3. Ensure ~/.local/bin is in your PATH and reload your shell:bash
-export PATH="$HOME/.local/bin:$PATH"
-source ~/.bashrc
-Use code with caution.
-(Use source ~/.zshrc if you use Zsh. If agy is still not found after reopening your terminal, add export PATH="$HOME/.local/bin:$PATH" to your ~/.bashrc.)
-4. Verify and launch:bash
-agy --version
-
-### Enable `auto` mode on Ubuntu 24.04+ / 26.04 (AppArmor)
-
-Ubuntu's `kernel.apparmor_restrict_unprivileged_userns = 1` blocks `agy`'s Linux namespace terminal sandbox, causing `auto` mode to be hidden from `Shift+Tab` and `/config`. Add a targeted AppArmor profile allowing `userns` for `~/.local/bin/agy*` (the wildcard covers auto-updated binaries):
-
-```bash
-printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile agy /home/%s/.local/bin/agy* flags=(unconfined) {\n  userns,\n}\n' "$USER" | sudo tee /etc/apparmor.d/agy && sudo apparmor_parser -r /etc/apparmor.d/agy
 ```
 
-Then restart the shared CLI server so new sessions pick up the profile:
-
-```bash
-agy server restart
-```
-
-Verify by launching `agy` and pressing `Shift+Tab` — `auto` should now appear between `accept-edits` and `plan` (requires a personal Google account or GCP Pay-As-You-Go; not yet available on Workspace/Enterprise accounts).
+Ensure `~/.local/bin` is on `PATH`, then verify with `agy --version`.
 
 ## AFFiNE (AppImage)
 
