@@ -43,8 +43,10 @@ t() {
     # Throwaway session so the server exists while resurrect restores.
     boot="__boot"
     tmux new-session -d -s "$boot" -c "$dir"
-    [ -x "$restore" ] && [ -e "$HOME/.local/share/tmux/resurrect/last" ] &&
-      tmux run-shell "$restore"
+    _t_fix_last
+    tmux run-shell "$restore"
+    [ "$(tmux list-sessions | wc -l)" -gt 1 ] ||
+      { echo "t: nothing was restored. Saves: ~/.local/share/tmux/resurrect"; sleep 3; }
   fi
 
   s="$(_t_find_session "$dir")"
@@ -71,6 +73,15 @@ t() {
     # -c resets the session folder (new tabs open here), e.g. after a restore.
     tmux attach-session -t "=$s" -c "$dir"
   fi
+}
+
+# resurrect silently restores nothing when its "last" link is missing, dangling or
+# points to an empty file. Point it at the newest save that has panes in it.
+_t_fix_last() {
+  local dir="$HOME/.local/share/tmux/resurrect" f
+  grep -q '^pane' "$dir/last" 2>/dev/null && return
+  f="$(grep -l '^pane' "$dir"/tmux_resurrect_*.txt 2>/dev/null | tail -n 1)"
+  [ -n "$f" ] && ln -sfn "$(basename "$f")" "$dir/last"
 }
 
 # Kill leftover view sessions nobody is looking at (e.g. brought back by a restore).

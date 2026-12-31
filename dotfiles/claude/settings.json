@@ -23,16 +23,6 @@
         ]
       },
       {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "lavish-axi",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "*",
         "hooks": [
           {
@@ -58,7 +48,7 @@
   "workflowKeywordTriggerEnabled": false,
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": false,
     "humanizer@humanizer": true,
     "impeccable@impeccable": true,
     "headroom@headroom-marketplace": true
@@ -131,5 +121,9 @@
       "**Org-specific CLIs**: notes-sync, notes-hub, notes-iterate (project-specific tooling per CLAUDE.md/README), also observed: systemctl, journalctl (routine on the VPS/laptop for this project)",
       "routine under notes/ and notes-setup/ prefixes on the VPS and local checkouts, per CLAUDE.md decisions 2, 6, 8, 9"
     ]
-  }
+  },
+  "env": {
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+  },
+  "enableArtifact": false
 }

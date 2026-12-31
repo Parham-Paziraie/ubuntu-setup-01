@@ -139,6 +139,27 @@ laptop on         open Ghostty in a project folder, type t
 - **Scroll speed in `agy` / `pi` vs `claude`:** `claude` uses alternate screen + mouse reporting and scrolls itself, while normal-screen TUIs (`agy`, `pi`, plain shells) fall back to tmux `copy-mode`. Because Ghostty sends 3 wheel events per mouse click (`mouse-scroll-multiplier = discrete:3`) and tmux's default `copy-mode` scrolls 5 lines per event (`3 × 5 = 15` lines/click), `tmux.conf` overrides `WheelUpPane`/`WheelDownPane` in `copy-mode` and `copy-mode-vi` to `-N 1` (3 lines/click). Change `-N 1` in `tmux.conf` and reload (`Ctrl+b r`) to adjust.
 - **Selecting text while scrolled up doesn't jump to the bottom:** tmux's default `MouseDragEnd1Pane` / `DoubleClick1Pane` / `TripleClick1Pane` runs `copy-pipe-and-cancel`, which exits `copy-mode` and snaps back to the end of the conversation. `tmux.conf` checks `#{>:#{scroll_position},0}`: when scrolled up it runs `copy-pipe-no-clear` (copies and stays put; clicking clears the highlight, `q`/`Esc` or scrolling to the bottom exits), and when already at the bottom it still runs `copy-pipe-and-cancel` so you can type right away.
 
+### If the tabs don't come back
+
+- `t` prints `nothing was restored` when a restore brings back no sessions.
+- Saves are kept for 30 days in `~/.local/share/tmux/resurrect/`. A `tmux_resurrect_<date>.txt` of several KB has many tabs; ~200 bytes means one tab.
+- `last` is a link to the save that gets restored. To go back to an older one, point it there, then press `Ctrl+b Ctrl+r` (adds missing tabs, keeps open ones, and starts `claude --continue` in the tabs that had claude):
+
+```bash
+cd ~/.local/share/tmux/resurrect && ls -la
+ln -sfn tmux_resurrect_<date>.txt last
+```
+
+### Fix log
+
+**2026-12-27: tabs gone after the Dec 25 reboot**
+
+- **Symptom:** after the reboot, `t` opened only the current folder. The save from Dec 25 15:30 (51 tabs) was fine.
+- **Cause:** the restore never ran. Most likely the `last` link was missing or broken at boot, and `t` skipped the restore silently. Not proven: later autosaves had already replaced the link.
+- **Fix 1:** `t` checks `last` before restoring (`_t_fix_last` in `shell/resume.sh`). If it is missing, broken or empty, it uses the newest save that has tabs. Tested with a broken link, a missing link and no saves.
+- **Fix 2:** tabs with an empty title were saved with shifted columns, so they came back in the wrong folder. `bin/fix-save` corrects each save (hook in `tmux.conf`).
+- **One-time recovery:** the 49 missing tabs were rebuilt by a throwaway script from the 15:30 save, with the last messages and reopen command printed in the old claude/agy tabs. This is not part of the setup: the next reboot restores the normal way.
+
 ---
 
 ## Part 2: `resume` (no tmux needed)
@@ -181,6 +202,7 @@ Where it reads from (read-only):
 | `install.sh` | sets everything up |
 | `tmux.conf` | tmux config: mouse, tab names from folders, window titles, right-click menu, plugins, auto save/restore |
 | `bin/recent-sessions` | Python script: lists the newest session folder per project |
+| `bin/fix-save` | runs after each tmux save, keeps the folder of tabs with an empty title |
 | `shell/resume.sh` | `resume` and `t` (per-project sessions), loaded from `~/.bashrc` |
 
 ## Uninstall
